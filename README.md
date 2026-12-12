@@ -1,5 +1,5 @@
 Personal finance Manager
 
-This project will help you to manage your finances and expenses. You can add, check your expenses
+A Java-based personal finance management application for tracking income, expenses, accounts, budgets and financial analytics
 
 Project uses Java 25

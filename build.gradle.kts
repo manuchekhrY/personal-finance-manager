@@ -2,7 +2,13 @@ plugins {
     id("java")
 }
 
-group = "per"
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(25))
+    }
+}
+
+group = "io.github"
 version = "1.0-SNAPSHOT"
 
 repositories {
