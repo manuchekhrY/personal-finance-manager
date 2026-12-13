@@ -1,57 +1,29 @@
 package io.github.service;
 
-import io.github.dto.AccountDTO;
-import io.github.util.AccountValidator;
+import io.github.model.Account;
 
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class AccountService {
 
-    private final Map<Integer ,AccountDTO> accounts;
-    private BigDecimal operationResult;
+    private final Map<Integer ,Account> accounts;
+    private int accountID = 1;
 
     public AccountService() {
         accounts = new HashMap<>();
     }
 
-    private boolean createAccount(AccountDTO accountDTO) {
-
-        accounts.put(accountDTO.getId(), accountDTO);
-
-        return true;
+    public void createAccount(Account account) {
+        accounts.put(accountID, account);
+        accountID++;
     }
 
-    private void depositAccount(AccountDTO accountDTO, BigDecimal amount) {
-        operationResult = accountDTO.getBalance().add(amount);
-
-        AccountValidator.positiveOperation(operationResult.intValue());
-
-        accountDTO.setBalance(operationResult);
+    public Map<Integer, Account> getAllAccounts() {
+        return Collections.unmodifiableMap(accounts);
     }
 
-    private void withdrawAccount(AccountDTO accountDTO, BigDecimal amount) {
-        operationResult = accountDTO.getBalance().subtract(amount);
-
-        AccountValidator.positiveOperation(operationResult.intValue());
-
-        accountDTO.setBalance(operationResult);
-    }
-
-    private void renameAccount(AccountDTO accountDTO, String newName) {
-        AccountValidator.validateAccountName(newName);
-        accountDTO.setName(newName);
-    }
-
-    private List<AccountDTO> getAllAccounts() {
-        return new ArrayList<>(accounts.values());
-    }
-
-    private AccountDTO getAccountById(int id) {
-        return accounts.get(id);
+    public Optional<Account> getAccountById(int id) {
+        return Optional.ofNullable(accounts.get(id));
     }
 
 }

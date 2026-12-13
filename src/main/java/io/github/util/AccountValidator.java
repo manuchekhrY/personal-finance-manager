@@ -1,7 +1,5 @@
 package io.github.util;
 
-import io.github.dto.AccountDTO;
-
 import java.math.BigDecimal;
 
 public final class AccountValidator {
@@ -10,19 +8,19 @@ public final class AccountValidator {
 
     public static void validateAccountName(String accountName) {
 
-        if(accountName == null || accountName.isEmpty()) {
-            throw new IllegalArgumentException("Account name cannot be null or empty");
+        if(accountName == null || accountName.isBlank()) {
+            throw new IllegalArgumentException("Account name cannot be null or blank");
         }
     }
 
-    public static void positiveBalance(BigDecimal balance) {
-        if(balance.compareTo(BigDecimal.ZERO) <= 0) {
+    public static void nonNegativeBalance(BigDecimal balance) {
+        if(balance.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Balance cannot be negative");
         }
     }
 
-    public static void positiveOperation(int operation) {
-        if(operation < 0) {
+    public static void positiveOperation(BigDecimal operation) {
+        if(operation.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Financial operation amount cannot be negative");
         }
     }
