@@ -26,43 +26,49 @@ public class Account {
 
         this.id = id;
         this.name = name;
-        this.balance = roundAndScale(balance);
+        this.balance = normalizeAmount(balance);
         this.creationDate = LocalDate.now();
         this.type = Objects.requireNonNull(type, "Account type cannot be null");
         this.currency = Objects.requireNonNull(currency, "Currency cannot be null");
     }
 
-    public BigDecimal roundAndScale(BigDecimal amount) {
+    public BigDecimal normalizeAmount(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
-    public void depositAccount(BigDecimal amount) {
+    public void deposit(BigDecimal amount) {
 
-        if(amount.compareTo(BigDecimal.ZERO) < 0) {
+        amount = normalizeAmount(amount);
+
+        if(amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Deposit amount cannot be negative");
         }
 
-        AccountValidator.positiveOperation(balance.add(amount));
+        BigDecimal operation = balance.add(amount);
+        AccountValidator.positiveOperation(operation);
 
-        balance = balance.add(amount);
+        balance = operation;
     }
 
-    public void withdrawAccount(BigDecimal amount) {
+    public void withdraw(BigDecimal amount) {
 
-        if (amount.compareTo(BigDecimal.ZERO) < 0) {
+        amount = normalizeAmount(amount);
+
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Withdraw amount cannot be negative");
         }
 
-        AccountValidator.positiveOperation(balance.subtract(amount));
+        BigDecimal operation = balance.subtract(amount);
+        AccountValidator.positiveOperation(operation);
 
-        balance = balance.subtract(amount);
+        balance = operation;
     }
 
     public int getId() {
         return id;
     }
 
-    public void renameAccount(String newName) {
+    public void rename(String newName) {
         AccountValidator.validateAccountName(newName);
         this.name = newName;
     }
