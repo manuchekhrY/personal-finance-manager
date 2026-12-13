@@ -1,6 +1,8 @@
 package io.github.dto;
 
 import io.github.enums.AccountType;
+import io.github.enums.Currency;
+import io.github.util.AccountValidator;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -10,12 +12,16 @@ public class AccountDTO {
     private final int id;
     private String name;
     private AccountType type;
-    private String currency;
+    private Currency currency;
     private BigDecimal balance;
     private final LocalDate creationDate;
 
     public AccountDTO(int id, String name, AccountType type,
-                      String currency, BigDecimal balance) {
+                      Currency currency, BigDecimal balance) {
+
+        AccountValidator.validateAccountName(name);
+        AccountValidator.positiveBalance(balance);
+
         this.id = id;
         this.name = name;
         this.type = type;
@@ -40,7 +46,7 @@ public class AccountDTO {
         return type;
     }
 
-    public String getCurrency() {
+    public Currency getCurrency() {
         return currency;
     }
 

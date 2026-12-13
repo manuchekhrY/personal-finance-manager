@@ -1,6 +1,7 @@
 package io.github.service;
 
 import io.github.dto.AccountDTO;
+import io.github.util.AccountValidator;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Map;
 public class AccountService {
 
     private final Map<Integer ,AccountDTO> accounts;
+    private BigDecimal operationResult;
 
     public AccountService() {
         accounts = new HashMap<>();
@@ -24,14 +26,23 @@ public class AccountService {
     }
 
     private void depositAccount(AccountDTO accountDTO, BigDecimal amount) {
-        accountDTO.setBalance(accountDTO.getBalance().add(amount));
+        operationResult = accountDTO.getBalance().add(amount);
+
+        AccountValidator.positiveOperation(operationResult.intValue());
+
+        accountDTO.setBalance(operationResult);
     }
 
     private void withdrawAccount(AccountDTO accountDTO, BigDecimal amount) {
-        accountDTO.setBalance(accountDTO.getBalance().subtract(amount));
+        operationResult = accountDTO.getBalance().subtract(amount);
+
+        AccountValidator.positiveOperation(operationResult.intValue());
+
+        accountDTO.setBalance(operationResult);
     }
 
     private void renameAccount(AccountDTO accountDTO, String newName) {
+        AccountValidator.validateAccountName(newName);
         accountDTO.setName(newName);
     }
 
