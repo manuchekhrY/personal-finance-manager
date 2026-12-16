@@ -22,16 +22,22 @@ public class Account {
                    Currency currency, BigDecimal balance) {
 
         AccountValidator.validateAccountName(name);
+
+        balance = normalizeAmount(balance);
         AccountValidator.nonNegativeBalance(balance);
+
         this.id = id;
         this.name = name;
-        this.balance = Objects.requireNonNull(normalizeAmount(balance), "Balance cannot be null");
+        this.balance = balance;
         this.creationDate = LocalDate.now();
         this.type = Objects.requireNonNull(type, "Account type cannot be null");
         this.currency = Objects.requireNonNull(currency, "Currency cannot be null");
     }
 
     private BigDecimal normalizeAmount(BigDecimal amount) {
+
+        Objects.requireNonNull(amount, "Monetary amount cannot be null");
+
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
