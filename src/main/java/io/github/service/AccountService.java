@@ -16,13 +16,14 @@ public class AccountService {
         accounts = new HashMap<>();
     }
 
-    public void createAccount(String name, BigDecimal balance,
+    public Account createAccount(String name, BigDecimal balance,
                               AccountType accountType, Currency currency) {
 
         Account account = new Account(nextAccountId, name, accountType, currency, balance);
 
         accounts.put(nextAccountId, account);
         nextAccountId++;
+        return account;
     }
 
     public List<Account> getAllAccounts() {

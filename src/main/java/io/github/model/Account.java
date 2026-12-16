@@ -23,16 +23,15 @@ public class Account {
 
         AccountValidator.validateAccountName(name);
         AccountValidator.nonNegativeBalance(balance);
-
         this.id = id;
         this.name = name;
-        this.balance = normalizeAmount(balance);
+        this.balance = Objects.requireNonNull(normalizeAmount(balance), "Balance cannot be null");
         this.creationDate = LocalDate.now();
         this.type = Objects.requireNonNull(type, "Account type cannot be null");
         this.currency = Objects.requireNonNull(currency, "Currency cannot be null");
     }
 
-    public BigDecimal normalizeAmount(BigDecimal amount) {
+    private BigDecimal normalizeAmount(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
@@ -40,28 +39,24 @@ public class Account {
 
         amount = normalizeAmount(amount);
 
-        if(amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Deposit amount cannot be negative");
-        }
+        AccountValidator.positiveOperation(amount);
 
-        BigDecimal operation = balance.add(amount);
-        AccountValidator.positiveOperation(operation);
+        BigDecimal newBalance = balance.add(amount);
+        AccountValidator.nonNegativeBalance(newBalance);
 
-        balance = operation;
+        balance = newBalance;
     }
 
     public void withdraw(BigDecimal amount) {
 
         amount = normalizeAmount(amount);
 
-        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Withdraw amount cannot be negative");
-        }
+        AccountValidator.positiveOperation(amount);
 
-        BigDecimal operation = balance.subtract(amount);
-        AccountValidator.positiveOperation(operation);
+        BigDecimal newBalance = balance.subtract(amount);
+        AccountValidator.nonNegativeBalance(newBalance);
 
-        balance = operation;
+        balance = newBalance;
     }
 
     public int getId() {

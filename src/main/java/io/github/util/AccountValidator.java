@@ -21,7 +21,7 @@ public final class AccountValidator {
 
     public static void positiveOperation(BigDecimal operation) {
         if(operation.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Financial operation amount cannot be negative");
+            throw new IllegalArgumentException("Financial operation amount must be positive");
         }
     }
 
