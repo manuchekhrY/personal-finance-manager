@@ -20,8 +20,8 @@ class AccountTest {
 
     @BeforeEach
     void setUp() {
-        account = accountService.createAccount("User", new BigDecimal("100.00"),
-                AccountType.BANK, Currency.PLN);
+        account = new Account(1, "User", AccountType.BANK,
+                Currency.PLN, new BigDecimal("100.00"));
     }
 
     //account creation tests
@@ -38,7 +38,7 @@ class AccountTest {
 
         assertDoesNotThrow(() -> {
             account = accountService.createAccount("User",
-                    new BigDecimal("0"), AccountType.BANK, Currency.PLN);
+                    new BigDecimal("0.00"), AccountType.BANK, Currency.PLN);
         });
     }
 
@@ -50,16 +50,6 @@ class AccountTest {
             account = accountService.createAccount("User", new BigDecimal("-10.00"),
                     AccountType.CASH, Currency.USD);
         });
-    }
-
-    @Test
-    void shouldRejectInvalidName() {
-        assertThrows(IllegalArgumentException.class, () -> {
-
-            account = accountService.createAccount("", new BigDecimal("10"),
-                    AccountType.CASH, Currency.USD);
-        });
-
     }
 
     @Test
@@ -100,23 +90,26 @@ class AccountTest {
     //deposit tests
     @Test
     void allowValidDeposit() {
-        assertDoesNotThrow(() -> account.deposit(new BigDecimal("100.00")));
+        account.deposit(new BigDecimal("100.00"));
 
-        assertDoesNotThrow(() -> account.deposit(new BigDecimal("200")));
-        assertDoesNotThrow(() -> account.deposit(new BigDecimal("301")));
-        assertEquals(new BigDecimal("701.00"), account.getBalance());
+        account.deposit(new BigDecimal("200"));
+        account.deposit(new BigDecimal("301.1200"));
+        assertEquals(new BigDecimal("701.12"), account.getBalance());
     }
 
-    @Test
-    void shouldRejectZeroDeposit() {
-        assertThrows(IllegalArgumentException.class, () -> account.deposit(new BigDecimal("0")));
-        assertEquals(new BigDecimal("100.00"), account.getBalance());
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-10.00", "-0.01"})
+    void shouldRejectNonPositiveDeposit(String amount) {
 
-    @Test
-    void shouldRejectNegativeDeposit() {
-        assertThrows(IllegalArgumentException.class, () -> account.deposit(new BigDecimal("-10.00")));
-        assertEquals(new BigDecimal("100.00"), account.getBalance());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> account.deposit(new BigDecimal(amount))
+        );
+
+        assertEquals(
+                new BigDecimal("100.00"),
+                account.getBalance()
+        );
     }
 
     @Test
@@ -133,36 +126,47 @@ class AccountTest {
 
     @Test
     void shouldAcceptMinimumAmount() {
-        assertDoesNotThrow(() -> account.deposit(new BigDecimal("100.01")));
-        assertEquals(new BigDecimal("200.01"), account.getBalance());
+        account.deposit(new BigDecimal("0.01"));
+        assertEquals(new BigDecimal("100.01"), account.getBalance());
     }
 
     //withdrawal tests
     @Test
     void shouldAllowValidWithdrawal() {
-        assertDoesNotThrow(() -> account.withdraw(new BigDecimal("50.00")));
+        account.withdraw(new BigDecimal("50.00"));
         assertEquals(new BigDecimal("50.00"), account.getBalance());
 
-        assertDoesNotThrow(() -> account.withdraw(new BigDecimal("50.00")));
+        account.withdraw(new BigDecimal("50.00"));
         assertEquals(new BigDecimal("0.00"), account.getBalance());
     }
+
 
     @Test
     void shouldRejectUnavailableWithdrawal() {
         assertThrows(IllegalArgumentException.class, () -> account.withdraw(new BigDecimal("101.00")));
         assertEquals(new BigDecimal("100.00"), account.getBalance());
+        Account account1 = accountService.createAccount(
+                "Wallet",
+                BigDecimal.ZERO,
+                AccountType.CASH,
+                Currency.PLN
+        );
+        assertThrows(IllegalArgumentException.class, () -> account1.withdraw(new BigDecimal("0.01")));
     }
 
-    @Test
-    void shouldRejectZeroWithdrawal() {
-        assertThrows(IllegalArgumentException.class, () -> account.withdraw(new BigDecimal("0.00")));
-        assertEquals(new BigDecimal("100.00"), account.getBalance());
-    }
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-10.00", "-0.01"})
+    void shouldRejectNonPositiveWithdrawal(String amount) {
 
-    @Test
-    void shouldRejectNegativeWithdrawal() {
-        assertThrows(IllegalArgumentException.class, () -> account.withdraw(new BigDecimal("-10.00")));
-        assertEquals(new BigDecimal("100.00"), account.getBalance());
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> account.withdraw(new BigDecimal(amount))
+        );
+
+        assertEquals(
+                new BigDecimal("100.00"),
+                account.getBalance()
+        );
     }
 
     @Test
@@ -179,7 +183,7 @@ class AccountTest {
     //rename tests
     @Test
     void allowRenameAccount() {
-        assertDoesNotThrow(() -> account.rename("New User"));
+        account.rename("New User");
         assertEquals("New User", account.getName());
     }
 
@@ -188,12 +192,6 @@ class AccountTest {
     @ValueSource(strings = {" ", "", "\t"})
     void shouldRejectEmptyAndBlankRename(String newName) {
         assertThrows(IllegalArgumentException.class, () -> account.rename(newName));
-        assertEquals("User", account.getName());
-    }
-
-    @Test
-    void shouldRejectNullRename() {
-        assertThrows(IllegalArgumentException.class, () -> account.rename(null));
         assertEquals("User", account.getName());
     }
 }

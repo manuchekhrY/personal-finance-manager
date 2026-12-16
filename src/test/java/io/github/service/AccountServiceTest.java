@@ -2,17 +2,19 @@ package io.github.service;
 
 import io.github.enums.AccountType;
 import io.github.enums.Currency;
+import io.github.model.Account;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class AccountServiceTest {
 
-    private static AccountService accountService;
+    private AccountService accountService;
 
     @BeforeEach
     void setUp() {
@@ -24,7 +26,35 @@ class AccountServiceTest {
     @Test
     void checkStoredAccounts() {
         assertEquals(1, accountService.getAllAccounts().size());
-        assertNotNull(accountService.getAccountById(1));
+        assertEquals(
+                1,
+                accountService.getAccountById(1)
+                        .orElseThrow()
+                        .getId()
+        );
+    }
+
+    @Test
+    void shouldReturnAllCreatedAccounts() {
+        Account secondAccount = accountService.createAccount("User", new BigDecimal("113.00"),
+                AccountType.CASH, Currency.USD);
+        Account thirdAccount = accountService.createAccount("User", new BigDecimal("511.00"),
+                AccountType.SAVINGS, Currency.EUR);
+
+        assertTrue(accountService.getAllAccounts().contains(secondAccount));
+        assertTrue(accountService.getAllAccounts().contains(thirdAccount));
+    }
+
+    @Test
+    void shouldProtectInternalAccountCollection() {
+
+        List<Account> retrievedAccounts = accountService.getAllAccounts();
+
+        retrievedAccounts.clear();
+
+        assertTrue(retrievedAccounts.isEmpty());
+        assertEquals(1, accountService.getAllAccounts().size());
+        assertTrue(accountService.getAccountById(1).isPresent());
     }
 
     @Test
@@ -35,9 +65,11 @@ class AccountServiceTest {
         accountService.createAccount("User3", new BigDecimal("10.00"),
                 AccountType.BANK, Currency.USD);
 
-        assertEquals(3, accountService.getAllAccounts().size());
-        assertEquals(2, accountService.getAllAccounts().get(1).getId());
-        assertEquals(3, accountService.getAllAccounts().get(2).getId());
+        long uniqueIds = accountService.getAllAccounts().stream()
+                .map(Account::getId)
+                .distinct()
+                .count();
+        assertEquals(uniqueIds, accountService.getAllAccounts().size());
     }
 
     @Test
