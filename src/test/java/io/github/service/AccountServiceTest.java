@@ -72,7 +72,7 @@ class AccountServiceTest {
                 .count();
         assertEquals(uniqueIds, accountService.getAllAccounts().size());
         assertEquals(3, accountService.getAllAccounts().size());
-        assertEquals(3, uniqueIds);//dont forget to add
+        assertEquals(3, uniqueIds);
     }
 
     @Test
