@@ -43,6 +43,7 @@ class AccountServiceTest {
 
         assertTrue(accountService.getAllAccounts().contains(secondAccount));
         assertTrue(accountService.getAllAccounts().contains(thirdAccount));
+        assertEquals(3, accountService.getAllAccounts().size());
     }
 
     @Test
@@ -70,6 +71,8 @@ class AccountServiceTest {
                 .distinct()
                 .count();
         assertEquals(uniqueIds, accountService.getAllAccounts().size());
+        assertEquals(3, accountService.getAllAccounts().size());
+        assertEquals(3, uniqueIds);//dont forget to add
     }
 
     @Test
