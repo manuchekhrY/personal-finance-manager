@@ -1,6 +1,8 @@
 package io.github.util;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Objects;
 
 public final class AccountValidator {
 
@@ -17,6 +19,11 @@ public final class AccountValidator {
         if(balance.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Balance cannot be negative");
         }
+    }
+
+    public static BigDecimal normalizeAmount(BigDecimal amount) {
+        Objects.requireNonNull(amount, "Amount cannot be null");
+        return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
     public static void positiveOperation(BigDecimal operation) {
