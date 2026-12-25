@@ -1,18 +1,19 @@
 package io.github.enums;
 
 public enum TransactionCategory {
-    SALARY("income"),
-    TRANSPORT("expense"),
-    GROCERIES("expense"),
-    OTHER("expense");
 
-    private final String category;
+    SALARY(TransactionType.INCOME),
+    TRANSPORT(TransactionType.EXPENSE),
+    GROCERIES(TransactionType.EXPENSE),
+    OTHER_INCOME(TransactionType.INCOME),
+    OTHER_EXPENSE(TransactionType.EXPENSE);
 
-    private TransactionCategory(String category) {
-        this.category = category;
+    private final TransactionType type;
+
+    TransactionCategory(TransactionType type) {
+        this.type = type;
     }
-
-    public String getType() {
-        return category;
+    public TransactionType getType() {
+        return type;
     }
 }
