@@ -1,5 +1,6 @@
 package io.github.model;
 
+import io.github.enums.Currency;
 import io.github.enums.TransactionCategory;
 import io.github.enums.TransactionType;
 import io.github.util.AccountValidator;
@@ -17,24 +18,28 @@ public class Transaction {
     private final LocalDate date;
     private final BigDecimal amount;
     private final String description;
+    private final Currency currency;
 
     private final int accountId;
 
     public Transaction(
-            int id, TransactionType type, TransactionCategory category,
-            BigDecimal amount, String description, int accountId) {
+            int id, TransactionType type, TransactionCategory category, LocalDate date,
+            BigDecimal amount, String description, int accountId, Currency currency) {
 
         amount = AccountValidator.normalizeAmount(amount);
-        AccountValidator.nonNegativeBalance(amount);
+        AccountValidator.positiveOperation(amount);
+
         TransactionValidator.validateCategory(category, type);
+        TransactionValidator.validateDate(date);
 
         this.id = id;
         this.type = Objects.requireNonNull(type, "Transaction type cannot be null");
-        this.category = category;
-        this.date = LocalDate.now();
+        this.category = Objects.requireNonNull(category, "Transaction category cannot be null");
+        this.date = date;
         this.amount = amount;
         this.description = description;
         this.accountId = accountId;
+        this.currency = Objects.requireNonNull(currency, "Currency cannot be null");
     }
 
     public int getId() {
@@ -43,6 +48,10 @@ public class Transaction {
 
     public TransactionType getType() {
         return type;
+    }
+
+    public Currency getCurrency() {
+        return currency;
     }
 
     public TransactionCategory getCategory() {
@@ -74,7 +83,7 @@ public class Transaction {
                ", date=" + date +
                ", amount=" + amount +
                ", description='" + description + '\'' +
-               ", account=" + account +
+               ", accountId=" +  accountId +
                '}';
     }
 }
