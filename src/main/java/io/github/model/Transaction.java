@@ -18,11 +18,11 @@ public class Transaction {
     private final BigDecimal amount;
     private final String description;
 
-    private final Account account;
+    private final int accountId;
 
     public Transaction(
             int id, TransactionType type, TransactionCategory category,
-            BigDecimal amount, String description, Account account) {
+            BigDecimal amount, String description, int accountId) {
 
         amount = AccountValidator.normalizeAmount(amount);
         AccountValidator.nonNegativeBalance(amount);
@@ -34,7 +34,7 @@ public class Transaction {
         this.date = LocalDate.now();
         this.amount = amount;
         this.description = description;
-        this.account = account;
+        this.accountId = accountId;
     }
 
     public int getId() {
@@ -61,8 +61,8 @@ public class Transaction {
         return description;
     }
 
-    public Account getAccount() {
-        return account;
+    public int getAccountId() {
+        return accountId;
     }
 
     @Override
