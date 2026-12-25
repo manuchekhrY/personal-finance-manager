@@ -8,6 +8,7 @@ import io.github.model.Transaction;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public class TransactionService {
 
@@ -54,6 +55,26 @@ public class TransactionService {
         saveTransaction(transaction);
 
         return transaction;
+    }
+
+    public List<Transaction> getTransactionOfAccount(int accountId) {
+
+        List<Transaction> transactions = new ArrayList<>();
+        for (Transaction transaction : transactionHistory) {
+            if (transaction.getAccountId() == accountId) {
+                transactions.add(transaction);
+            }
+        }
+
+        return transactions;
+    }
+
+    public Optional<Transaction> getTransactionById(int transactionId) {
+        return Optional.ofNullable(transactionHistory.get(transactionId));
+    }
+
+    public List<Transaction> getAllTransactions() {
+        return transactionHistory;
     }
 
     public void saveTransaction(Transaction transaction) {
