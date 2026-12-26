@@ -80,7 +80,7 @@ public class TransactionService {
     }
 
     public List<Transaction> getAllTransactions() {
-        return Collections.unmodifiableList(transactionHistory);
+        return List.copyOf(transactionHistory);
     }
 
     private void saveTransaction(Transaction transaction) {

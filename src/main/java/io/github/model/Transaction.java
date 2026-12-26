@@ -29,17 +29,17 @@ public class Transaction {
         amount = AccountValidator.normalizeAmount(amount);
         AccountValidator.positiveOperation(amount);
 
-        TransactionValidator.validateCategory(category, type);
-        TransactionValidator.validateDate(date);
-
         this.id = id;
         this.type = Objects.requireNonNull(type, "Transaction type cannot be null");
         this.category = Objects.requireNonNull(category, "Transaction category cannot be null");
-        this.date = date;
+        this.date = Objects.requireNonNull(date, "Transaction date cannot be null");
         this.amount = amount;
         this.description = description;
         this.accountId = accountId;
         this.currency = Objects.requireNonNull(currency, "Currency cannot be null");
+
+        TransactionValidator.validateCategory(category, type);
+        TransactionValidator.validateDate(date);
     }
 
     public int getId() {

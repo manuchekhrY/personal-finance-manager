@@ -19,7 +19,7 @@ public final class TransactionValidator {
     }
 
     public static void validateDate(LocalDate date) {
-        if(!date.isAfter(LocalDate.now())) {
+        if(date.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Invalid date");
         }
     }
