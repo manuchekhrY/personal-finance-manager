@@ -23,7 +23,7 @@ public class Account {
 
         AccountValidator.validateAccountName(name);
 
-        balance = normalizeAmount(balance);
+        balance = AccountValidator.normalizeAmount(balance);
         AccountValidator.nonNegativeBalance(balance);
 
         this.id = id;
@@ -34,16 +34,9 @@ public class Account {
         this.currency = Objects.requireNonNull(currency, "Currency cannot be null");
     }
 
-    private BigDecimal normalizeAmount(BigDecimal amount) {
-
-        Objects.requireNonNull(amount, "Monetary amount cannot be null");
-
-        return amount.setScale(2, RoundingMode.UNNECESSARY);
-    }
-
     public void deposit(BigDecimal amount) {
 
-        amount = normalizeAmount(amount);
+        amount = AccountValidator.normalizeAmount(amount);
 
         AccountValidator.positiveOperation(amount);
 
@@ -55,7 +48,7 @@ public class Account {
 
     public void withdraw(BigDecimal amount) {
 
-        amount = normalizeAmount(amount);
+        amount = AccountValidator.normalizeAmount(amount);
 
         AccountValidator.positiveOperation(amount);
 
