@@ -3,8 +3,7 @@ package io.github.model;
 import io.github.enums.AccountType;
 import io.github.enums.Currency;
 import io.github.enums.TransactionCategory;
-import io.github.service.AccountService;
-import io.github.service.TransactionService;
+import io.github.enums.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,26 +16,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TransactionTest {
 
-    private AccountService accountService;
-    private TransactionService transactionService;
-
     private Account account;
     private Transaction transaction;
 
     @BeforeEach
     void setUp() {
-        accountService = new AccountService();
-        transactionService = new TransactionService(accountService);
 
-        account = accountService.createAccount("User", new BigDecimal("1100.00"),
-                AccountType.BANK, Currency.PLN);
+        account = new Account(1, "User", AccountType.BANK,
+                Currency.PLN, new BigDecimal("1100.00"));
     }
 
     @Test
     void validateTransaction() {
         assertDoesNotThrow(() -> {
-            transaction = transactionService.income(TransactionCategory.SALARY, LocalDate.now(),
-                    new BigDecimal("1500"), null, account.getId());
+            transaction = new Transaction(1, TransactionType.INCOME, TransactionCategory.SALARY,
+                    LocalDate.now(), new BigDecimal("1500"), null, account.getId(), Currency.EUR);
         });
         assertEquals(new BigDecimal("1500.00"), transaction.getAmount());
     }
@@ -46,50 +40,56 @@ class TransactionTest {
     void shouldRejectNonPositiveAmount(String amount) {
 
         assertThrows(IllegalArgumentException.class, () ->
-                transaction = transactionService.expense(TransactionCategory.TRANSPORT,
-                LocalDate.now().minusDays(1),
-                new BigDecimal(amount), "", account.getId()));
+                transaction = new Transaction(1, TransactionType.INCOME, TransactionCategory.SALARY,
+                        LocalDate.now(), new BigDecimal(amount), null, account.getId(), Currency.EUR));
     }
 
     @Test
     void shouldRejectExcessiveAmount() {
 
-        assertThrows(ArithmeticException.class, () -> transactionService.expense(TransactionCategory.TRANSPORT,
-                LocalDate.now().minusDays(1),
-                new BigDecimal("0.001"), "", account.getId()));
+        assertThrows(ArithmeticException.class, () ->
+                transaction = new Transaction(1, TransactionType.INCOME, TransactionCategory.SALARY,
+                        LocalDate.now(), new BigDecimal("0.001"), null, account.getId(), Currency.EUR));
     }
 
     @Test
     void shouldRejectInvalidCategory() {
 
-        assertThrows(IllegalArgumentException.class, () -> transactionService.income(TransactionCategory.GROCERIES, LocalDate.now(),
-                new BigDecimal("1500"), "Got salary.", account.getId()));
-        assertThrows(IllegalArgumentException.class, () -> transactionService.expense(TransactionCategory.SALARY, LocalDate.now(),
-                new BigDecimal("1500"), "Got salary.", account.getId()));
+        assertThrows(IllegalArgumentException.class, () ->
+                transaction = new Transaction(1, TransactionType.INCOME, TransactionCategory.GROCERIES,
+                        LocalDate.now(), new BigDecimal("1500"), null, account.getId(), Currency.EUR));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                transaction = new Transaction(1, TransactionType.EXPENSE, TransactionCategory.SALARY,
+                        LocalDate.now(), new BigDecimal("1500"), null, account.getId(), Currency.EUR));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0", "1", "10"})
+    @ValueSource(ints = {0, 1, 20})
     void shouldAcceptValidDate(int day) {
 
         assertDoesNotThrow(() -> {
-            transactionService.income(TransactionCategory.SALARY, LocalDate.now().minusDays(day),
-                    new BigDecimal("1500"), "Got salary.", account.getId());
+            transaction = new Transaction(1, TransactionType.INCOME, TransactionCategory.SALARY,
+                    LocalDate.now().minusDays(day), new BigDecimal("1500"), null, account.getId(), Currency.EUR);
         });
+
+        assertEquals(LocalDate.now().minusDays(day), transaction.getDate());
     }
 
     @Test
     void shouldRejectFutureDate() {
 
-        assertThrows(IllegalArgumentException.class, () -> transactionService.income(TransactionCategory.SALARY, LocalDate.now().plusDays(1),
-                new BigDecimal("1500"), "Got salary.", account.getId()));
+        assertThrows(IllegalArgumentException.class, () ->
+                transaction = new Transaction(1, TransactionType.INCOME, TransactionCategory.SALARY,
+                        LocalDate.now().plusDays(1), new BigDecimal("1500"), null, account.getId(), Currency.EUR));
     }
 
     @Test
     void shouldRejectNullAttributes() {
 
-        assertThrows(NullPointerException.class, () -> transactionService.income(null, null,
-                new BigDecimal("1500"), "Got salary.", account.getId()));
+        assertThrows(NullPointerException.class, () ->
+                transaction = new Transaction(1, null, TransactionCategory.SALARY,
+                LocalDate.now(), new BigDecimal("1500"), null, account.getId(), Currency.EUR));
     }
 
 }
