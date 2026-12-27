@@ -13,7 +13,9 @@ public class TransactionService {
 
     private final AccountService accountService;
     private final List<Transaction> transactionHistory;
+
     private int nextTransactionId = 1;
+    private int nextTransferId = 1;
 
     public TransactionService(AccountService accountService) {
         this.accountService = Objects.requireNonNull(accountService);
@@ -54,6 +56,49 @@ public class TransactionService {
         saveTransaction(transaction);
 
         return transaction;
+    }
+
+    public int transfer(int fromAccountId, int toAccountId, BigDecimal amount, LocalDate date) {
+
+        Account from = accountService.getAccountById(fromAccountId).orElseThrow();
+        Account to = accountService.getAccountById(toAccountId).orElseThrow();
+
+        int outgoingId = nextTransactionId;
+        int incomingId = nextTransactionId + 1;
+        int transferId = nextTransferId;
+
+        Transaction transactionFrom = new Transaction(
+                outgoingId, TransactionType.TRANSFER_OUT, TransactionCategory.TRANSFER_OUT,
+                date, amount, null, fromAccountId, from.getCurrency(), transferId
+        );
+
+        Transaction transactionTo = new Transaction(
+                incomingId, TransactionType.TRANSFER_IN, TransactionCategory.TRANSFER_IN,
+                date, amount, null, toAccountId, to.getCurrency(),  transferId
+        );
+
+        from.withdraw(amount);
+        to.deposit(amount);
+
+        saveTransaction(transactionFrom);
+        saveTransaction(transactionTo);
+
+        nextTransactionId += 2;
+        nextTransferId++;
+
+        return transferId;
+    }
+
+    public List<Transaction> getTransactionsByTransferId(int transferId) {
+
+        List<Transaction> transactions = new ArrayList<>();
+        for (Transaction transaction : transactionHistory) {
+            if (transaction.getTransferId().equals(transferId)) {
+                transactions.add(transaction);
+            }
+        }
+
+        return transactions;
     }
 
     public List<Transaction> getTransactionOfAccount(int accountId) {
