@@ -89,7 +89,48 @@ class TransactionTest {
 
         assertThrows(NullPointerException.class, () ->
                 transaction = new Transaction(1, null, TransactionCategory.SALARY,
-                LocalDate.now(), new BigDecimal("1500"), null, account.getId(), Currency.EUR));
+                LocalDate.now(), new BigDecimal("1500"), "Description", account.getId(), Currency.EUR));
     }
 
+    @Test
+    void shouldAcceptValidTransfer() {
+        assertDoesNotThrow(() ->
+                new Transaction(1, TransactionType.TRANSFER_OUT, TransactionCategory.TRANSFER_OUT,
+                        LocalDate.now(), new BigDecimal("100"),
+                        "Testing", account.getId(), Currency.EUR, 1));
+    }
+
+    @Test
+    void shouldRejectTransferWithoutId() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Transaction(1, TransactionType.TRANSFER_OUT, TransactionCategory.TRANSFER_OUT,
+                        LocalDate.now(), new BigDecimal("100"),
+                        "Testing", account.getId(), Currency.EUR));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void shouldRejectNonPositiveTransferId(int id) {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Transaction(1, TransactionType.TRANSFER_OUT, TransactionCategory.TRANSFER_OUT,
+                        LocalDate.now(), new BigDecimal("100"),
+                        "Testing", account.getId(), Currency.EUR, id));
+    }
+
+    @Test
+    void shouldRejectIncompatibleTransferCategory() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Transaction(1, TransactionType.TRANSFER_OUT, TransactionCategory.TRANSFER_IN,
+                        LocalDate.now(), new BigDecimal("100"),
+                        "Testing", account.getId(), Currency.EUR, 1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"INCOME", "EXPENSE"})
+    void shouldRejectInvalidTransferType(TransactionType type) {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Transaction(1, type, TransactionCategory.TRANSFER_OUT,
+                        LocalDate.now(), new BigDecimal("100"),
+                        "Testing", account.getId(), Currency.EUR, 1));
+    }
 }
