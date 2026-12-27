@@ -4,6 +4,7 @@ import io.github.enums.TransactionCategory;
 import io.github.enums.TransactionType;
 import io.github.model.Account;
 import io.github.model.Transaction;
+import io.github.util.TransactionValidator;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -58,10 +59,19 @@ public class TransactionService {
         return transaction;
     }
 
-    public int transfer(int fromAccountId, int toAccountId, BigDecimal amount, LocalDate date) {
+    public int transfer(int fromAccountId, int toAccountId, BigDecimal amount, LocalDate date, String description) {
 
-        Account from = accountService.getAccountById(fromAccountId).orElseThrow();
-        Account to = accountService.getAccountById(toAccountId).orElseThrow();
+        Account from = accountService.getAccountById(fromAccountId)
+                .orElseThrow(() -> new NoSuchElementException(
+                "Account not found with ID: " + fromAccountId
+        ));
+        Account to = accountService.getAccountById(toAccountId)
+                .orElseThrow(() -> new NoSuchElementException(
+                "Account not found with ID: " + toAccountId
+        ));
+
+        TransactionValidator.validateDifferentIds(from.getId(), to.getId());
+        TransactionValidator.validateSameCurrency(from.getCurrency(), to.getCurrency());
 
         int outgoingId = nextTransactionId;
         int incomingId = nextTransactionId + 1;
@@ -69,12 +79,12 @@ public class TransactionService {
 
         Transaction transactionFrom = new Transaction(
                 outgoingId, TransactionType.TRANSFER_OUT, TransactionCategory.TRANSFER_OUT,
-                date, amount, null, fromAccountId, from.getCurrency(), transferId
+                date, amount, description, fromAccountId, from.getCurrency(), transferId
         );
 
         Transaction transactionTo = new Transaction(
                 incomingId, TransactionType.TRANSFER_IN, TransactionCategory.TRANSFER_IN,
-                date, amount, null, toAccountId, to.getCurrency(),  transferId
+                date, amount, description, toAccountId, to.getCurrency(),  transferId
         );
 
         from.withdraw(amount);
@@ -93,7 +103,7 @@ public class TransactionService {
 
         List<Transaction> transactions = new ArrayList<>();
         for (Transaction transaction : transactionHistory) {
-            if (transaction.getTransferId().equals(transferId)) {
+            if (Objects.equals(transaction.getTransferId(), transferId)) {
                 transactions.add(transaction);
             }
         }
