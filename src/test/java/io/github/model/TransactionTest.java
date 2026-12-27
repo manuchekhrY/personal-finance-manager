@@ -125,11 +125,18 @@ class TransactionTest {
                         "Testing", account.getId(), Currency.EUR, 1));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"INCOME", "EXPENSE"})
-    void shouldRejectInvalidTransferType(TransactionType type) {
+    @Test
+    void shouldRejectIncomeTypeWithTransfer() {
         assertThrows(IllegalArgumentException.class, () ->
-                new Transaction(1, type, TransactionCategory.TRANSFER_OUT,
+                new Transaction(1, TransactionType.INCOME, TransactionCategory.SALARY,
+                        LocalDate.now(), new BigDecimal("100"),
+                        "Testing", account.getId(), Currency.EUR, 1));
+    }
+
+    @Test
+    void shouldRejectExpenseTypeWithTransfer() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Transaction(1, TransactionType.EXPENSE, TransactionCategory.GROCERIES,
                         LocalDate.now(), new BigDecimal("100"),
                         "Testing", account.getId(), Currency.EUR, 1));
     }

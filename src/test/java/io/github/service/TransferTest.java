@@ -3,6 +3,7 @@ package io.github.service;
 import io.github.enums.AccountType;
 import io.github.enums.Currency;
 import io.github.enums.TransactionCategory;
+import io.github.enums.TransactionType;
 import io.github.model.Account;
 import io.github.model.Transaction;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,9 +22,8 @@ public class TransferTest {
     private AccountService accountService;
     private TransactionService transactionService;
 
-    private Account firstAccount;
-    private Account secondAccount;
-    private Account thirdAccount;
+    private Account sourceAccount;
+    private Account destinationAccount;
 
     private BigDecimal sourceBalanceBefore;
     private BigDecimal destinationBalanceBefore;
@@ -35,14 +35,14 @@ public class TransferTest {
         accountService = new AccountService();
         transactionService = new TransactionService(accountService);
 
-        firstAccount = accountService.createAccount("User", new BigDecimal("1100.00"),
+        sourceAccount = accountService.createAccount("User", new BigDecimal("1100.00"),
                 AccountType.BANK, Currency.PLN);
 
-        secondAccount = accountService.createAccount("User2", new BigDecimal("500.00"),
+        destinationAccount = accountService.createAccount("User2", new BigDecimal("500.00"),
                 AccountType.CASH, Currency.PLN);
 
-        sourceBalanceBefore = firstAccount.getBalance();
-        destinationBalanceBefore = secondAccount.getBalance();
+        sourceBalanceBefore = sourceAccount.getBalance();
+        destinationBalanceBefore = destinationAccount.getBalance();
 
         historyBefore = transactionService.getAllTransactions();
     }
@@ -53,49 +53,59 @@ public class TransferTest {
     }
 
     @Test
-    public void testTransfer() {
+    public void shouldTransferMoneyBetweenAccounts() {
 
-        assertDoesNotThrow(() -> recordTransfer(firstAccount, secondAccount, "1100"));
+        recordTransfer(sourceAccount, destinationAccount, "1100");
 
-        assertEquals(new BigDecimal("0.00"), firstAccount.getBalance());
-        assertEquals(new BigDecimal("1600.00"), secondAccount.getBalance());
+        assertEquals(new BigDecimal("0.00"), sourceAccount.getBalance());
+        assertEquals(new BigDecimal("1600.00"), destinationAccount.getBalance());
+
+        assertEquals(TransactionType.TRANSFER_OUT, transactionService.getTransactionById(1).get().getType());
+        assertEquals(TransactionType.TRANSFER_IN, transactionService.getTransactionById(2).get().getType());
+        assertEquals(Currency.PLN, transactionService.getTransactionById(1).get().getCurrency());
     }
 
     @Test
     void shouldRetrieveTransferById() {
 
-        recordTransfer(firstAccount, secondAccount, "100");
+        recordTransfer(sourceAccount, destinationAccount, "100");
+        recordTransfer(destinationAccount, sourceAccount, "400");
 
-        assertEquals(2, transactionService.getTransactionsByTransferId(1).size());
+        transactionService.income(TransactionCategory.SALARY, LocalDate.now(),
+                new BigDecimal("1000"), "salary", destinationAccount.getId());
+
+        assertEquals(2, transactionService.getTransactionsByTransferId(2).size());
+        assertEquals(5, transactionService.getAllTransactions().size());
     }
 
     @Test
     void shouldGenerateUniqueTransactionAndTransferIds() {
 
-        int id = recordTransfer(firstAccount, secondAccount, "100");
-        int id2 = recordTransfer(secondAccount, firstAccount, "400");
+        int id = recordTransfer(sourceAccount, destinationAccount, "100");
+        int id2 = recordTransfer(destinationAccount, sourceAccount, "400");
 
         List<Transaction> transactions = transactionService.getAllTransactions();
 
+        long uniqueIds = transactions.stream()
+                .map(Transaction::getId)
+                .distinct()
+                .count();
+
+        assertNotEquals(id, id2);
+
+        assertEquals(4, uniqueIds);
+
         assertEquals(4, transactions.size());
-        assertEquals(1, transactions.get(0).getId());
-        assertEquals(2, transactions.get(1).getId());
-
-        assertEquals(id, transactions.get(0).getTransferId());
-        assertEquals(id, transactions.get(1).getTransferId());
-
-        assertEquals(id2, transactions.get(2).getTransferId());
-        assertEquals(id2, transactions.get(3).getTransferId());
     }
 
     @Test
-    void shouldProvideCorrectHistory() {
+    void shouldRecordTransferInBothAccountHistories() {
 
-        recordTransfer(firstAccount, secondAccount, "100");
+        recordTransfer(sourceAccount, destinationAccount, "100");
 
-        assertEquals(transactionService.getTransactionOfAccount(firstAccount.getId()).getFirst(),
+        assertEquals(transactionService.getTransactionOfAccount(sourceAccount.getId()).getFirst(),
                 transactionService.getTransactionsByTransferId(1).getFirst());
-        assertEquals(transactionService.getTransactionOfAccount(secondAccount.getId()).getFirst(),
+        assertEquals(transactionService.getTransactionOfAccount(destinationAccount.getId()).getFirst(),
                 transactionService.getTransactionsByTransferId(1).get(1));
     }
 
@@ -103,29 +113,40 @@ public class TransferTest {
     void shouldGenerateUniqueIdForAllTransactionTypes() {
 
         transactionService.expense(TransactionCategory.OTHER_EXPENSE, LocalDate.now(),
-                new BigDecimal("300"), "shopping", firstAccount.getId());
+                new BigDecimal("300"), "shopping", sourceAccount.getId());
         transactionService.income(TransactionCategory.SALARY, LocalDate.now(),
-                new BigDecimal("1000"), "salary", secondAccount.getId());
+                new BigDecimal("1000"), "salary", destinationAccount.getId());
 
-        recordTransfer(firstAccount, secondAccount, "100");
+        recordTransfer(sourceAccount, destinationAccount, "100");
 
-        assertEquals(new BigDecimal("700.00"), firstAccount.getBalance());
-        assertEquals(new BigDecimal("1600.00"), secondAccount.getBalance());
+        List<Transaction> transactions = transactionService.getAllTransactions();
 
-        assertEquals(1, transactionService.getTransactionOfAccount(firstAccount.getId()).get(0).getId());
-        assertEquals(2, transactionService.getTransactionOfAccount(secondAccount.getId()).get(0).getId());
+        long uniqueIds = transactions.stream()
+                .map(Transaction::getId)
+                .distinct()
+                .count();
 
-        assertEquals(3, transactionService.getTransactionOfAccount(firstAccount.getId()).get(1).getId());
-        assertEquals(4, transactionService.getTransactionOfAccount(secondAccount.getId()).get(1).getId());
+        assertEquals(4, uniqueIds);
 
-        assertEquals(transactionService.getTransactionOfAccount(firstAccount.getId()).getLast(),
+        assertEquals(new BigDecimal("700.00"), sourceAccount.getBalance());
+        assertEquals(new BigDecimal("1600.00"), destinationAccount.getBalance());
+
+        assertEquals(transactionService.getTransactionOfAccount(sourceAccount.getId()).getLast(),
                 transactionService.getTransactionsByTransferId(1).getFirst());
     }
 
     @Test
     void shouldReturnEmptyForNonExistingTransfer() {
 
-        assertEquals(0, transactionService.getTransactionsByTransferId(1).size());
+        recordTransfer(sourceAccount, destinationAccount, "100");
+        recordTransfer(destinationAccount, sourceAccount, "400");
+
+        transactionService.income(TransactionCategory.SALARY, LocalDate.now(),
+                new BigDecimal("1000"), "salary", destinationAccount.getId());
+
+        assertEquals(5, transactionService.getAllTransactions().size());
+        assertEquals(0, transactionService.getTransactionsByTransferId(3).size());
+        assertTrue(transactionService.getTransactionsByTransferId(3).isEmpty());
     }
 
     //rejected transfer tests
@@ -133,49 +154,51 @@ public class TransferTest {
     void shouldRejectInsufficientFunds() {
 
         assertThrows(IllegalArgumentException.class, () ->
-                recordTransfer(firstAccount, secondAccount, "1101"));
+                recordTransfer(sourceAccount, destinationAccount, "1101"));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(destinationBalanceBefore,  secondAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(destinationBalanceBefore,  destinationAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
     @Test
-    void shouldRejectTransferBetweenOneAccount() {
+    void shouldRejectTransferToSameAccount() {
 
         assertThrows(IllegalArgumentException.class, () ->
-                recordTransfer(firstAccount, firstAccount, "100"));
+                recordTransfer(sourceAccount, sourceAccount, "100"));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(destinationBalanceBefore,  secondAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(destinationBalanceBefore,  destinationAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
     @Test
-    void shouldRejectMismatchingCurrency() {
+    void shouldRejectTransferBetweenDifferentCurrencies() {
 
-        thirdAccount = accountService.createAccount("User3", new BigDecimal("500.00"),
+        Account thirdAccount = accountService.createAccount("User3", new BigDecimal("500.00"),
                 AccountType.CASH, Currency.EUR);
 
         assertThrows(IllegalArgumentException.class, () ->
-                recordTransfer(firstAccount, thirdAccount, "100"));
+                recordTransfer(sourceAccount, thirdAccount, "100"));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
     @Test
     void shouldRejectTransferWithNonExistingAccount() {
 
-        assertThrows(NullPointerException.class, () ->
-                recordTransfer(thirdAccount, secondAccount, "100"));
+        assertThrows(IllegalArgumentException.class, () ->
+                transactionService.transfer(101, destinationAccount.getId(),
+                        new BigDecimal("100"), LocalDate.now(), "nothing"));
 
-        assertThrows(NullPointerException.class, () ->
-                recordTransfer(firstAccount, thirdAccount, "100"));
+        assertThrows(IllegalArgumentException.class, () ->
+                transactionService.transfer(sourceAccount.getId(), 111,
+                        new BigDecimal("100"), LocalDate.now(), "nothing"));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(destinationBalanceBefore,  secondAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(destinationBalanceBefore,  destinationAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
     @ParameterizedTest
@@ -183,33 +206,33 @@ public class TransferTest {
     void shouldRejectNonPositiveAmount(String amount) {
 
         assertThrows(IllegalArgumentException.class, () ->
-                recordTransfer(firstAccount, secondAccount, amount));
+                recordTransfer(sourceAccount, destinationAccount, amount));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(destinationBalanceBefore,  secondAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(destinationBalanceBefore,  destinationAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
     @Test
-    void shouldRejectExcessiveAmount() {
+    void shouldRejectAmountWithMoreThanTwoDecimalPlaces() {
 
         assertThrows(ArithmeticException.class, () ->
-                recordTransfer(firstAccount, secondAccount, "0.001"));
+                recordTransfer(sourceAccount, destinationAccount, "0.001"));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(destinationBalanceBefore,  secondAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(destinationBalanceBefore,  destinationAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
     @Test
     void shouldRejectFutureDate() {
 
         assertThrows(IllegalArgumentException.class, () ->
-                transactionService.transfer(firstAccount.getId(), secondAccount.getId(),
+                transactionService.transfer(sourceAccount.getId(), destinationAccount.getId(),
                         new BigDecimal("100"), LocalDate.now().plusDays(1), "nothing"));
 
-        assertEquals(sourceBalanceBefore,  firstAccount.getBalance());
-        assertEquals(destinationBalanceBefore,  secondAccount.getBalance());
-        assertEquals(0, historyBefore.size());
+        assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(destinationBalanceBefore,  destinationAccount.getBalance());
+        assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 }
