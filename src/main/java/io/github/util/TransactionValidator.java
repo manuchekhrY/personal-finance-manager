@@ -16,20 +16,21 @@ public final class TransactionValidator {
             Integer transferId
     ) {
 
-        if(transferId <= 0) {
-            throw new IllegalArgumentException("Invalid transfer id: " + transferId);
-        }
 
         boolean isTransfer = type == TransactionType.TRANSFER_IN
                              || type == TransactionType.TRANSFER_OUT;
 
         if(transferId != null) {
+            if(transferId <= 0) {
+                throw new IllegalArgumentException("Invalid transfer id: " + transferId);
+            }
             if(!isTransfer) {
                 throw new IllegalArgumentException("Invalid transaction type");
             }
         } else if (isTransfer) {
             throw  new IllegalArgumentException("Invalid transaction type");
         }
+
 
         if(!(category.getType() == type)) {
             throw new IllegalArgumentException("Invalid category type");
