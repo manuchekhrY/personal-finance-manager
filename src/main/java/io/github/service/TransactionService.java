@@ -62,11 +62,11 @@ public class TransactionService {
     public int transfer(int fromAccountId, int toAccountId, BigDecimal amount, LocalDate date, String description) {
 
         Account from = accountService.getAccountById(fromAccountId)
-                .orElseThrow(() -> new NoSuchElementException(
+                .orElseThrow(() -> new IllegalArgumentException(
                 "Account not found with ID: " + fromAccountId
         ));
         Account to = accountService.getAccountById(toAccountId)
-                .orElseThrow(() -> new NoSuchElementException(
+                .orElseThrow(() -> new IllegalArgumentException(
                 "Account not found with ID: " + toAccountId
         ));
 
