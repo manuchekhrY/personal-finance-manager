@@ -1,5 +1,6 @@
 package io.github.util;
 
+import io.github.enums.Currency;
 import io.github.enums.TransactionCategory;
 import io.github.enums.TransactionType;
 
@@ -15,11 +16,18 @@ public final class TransactionValidator {
             Integer transferId
     ) {
 
+        if(transferId <= 0) {
+            throw new IllegalArgumentException("Invalid transfer id: " + transferId);
+        }
+
+        boolean isTransfer = type == TransactionType.TRANSFER_IN
+                             || type == TransactionType.TRANSFER_OUT;
+
         if(transferId != null) {
-            if(type == TransactionType.EXPENSE || type == TransactionType.INCOME) {
+            if(!isTransfer) {
                 throw new IllegalArgumentException("Invalid transaction type");
             }
-        } else if (type == TransactionType.TRANSFER_IN || type == TransactionType.TRANSFER_OUT) {
+        } else if (isTransfer) {
             throw  new IllegalArgumentException("Invalid transaction type");
         }
 
@@ -31,6 +39,18 @@ public final class TransactionValidator {
     public static void validateDate(LocalDate date) {
         if(date.isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Invalid date");
+        }
+    }
+
+    public static void validateSameCurrency(Currency first, Currency second) {
+        if(first != second) {
+            throw new IllegalArgumentException("Currencies don't match");
+        }
+    }
+
+    public static void validateDifferentIds(int first, int second) {
+        if(first == second) {
+            throw new IllegalArgumentException("Account ids must be different");
         }
     }
 

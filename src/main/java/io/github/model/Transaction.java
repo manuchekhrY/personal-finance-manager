@@ -97,7 +97,9 @@ public class Transaction {
                ", date=" + date +
                ", amount=" + amount +
                ", description='" + description + '\'' +
-               ", accountId=" +  accountId +
+               ", currency=" + currency +
+               ", accountId=" + accountId +
+               ", transferId=" + transferId +
                '}';
     }
 }
