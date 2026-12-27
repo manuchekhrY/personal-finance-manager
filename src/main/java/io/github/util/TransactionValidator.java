@@ -9,10 +9,20 @@ public final class TransactionValidator {
 
     private TransactionValidator() {}
 
-    public static void validateCategory(
+    public static void validateTransferType(
             TransactionCategory category,
-            TransactionType type
+            TransactionType type,
+            Integer transferId
     ) {
+
+        if(transferId != null) {
+            if(type == TransactionType.EXPENSE || type == TransactionType.INCOME) {
+                throw new IllegalArgumentException("Invalid transaction type");
+            }
+        } else if (type == TransactionType.TRANSFER_IN || type == TransactionType.TRANSFER_OUT) {
+            throw  new IllegalArgumentException("Invalid transaction type");
+        }
+
         if(!(category.getType() == type)) {
             throw new IllegalArgumentException("Invalid category type");
         }
