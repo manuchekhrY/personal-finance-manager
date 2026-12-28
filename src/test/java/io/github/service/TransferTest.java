@@ -74,8 +74,12 @@ public class TransferTest {
         transactionService.income(TransactionCategory.SALARY, LocalDate.now(),
                 new BigDecimal("1000"), "salary", destinationAccount.getId());
 
-        assertEquals(2, transactionService.getTransactionsByTransferId(2).size());
+        assertEquals(1, transactionService.getTransactionById(1).get().getTransferId());
+        assertEquals(2, transactionService.getTransactionById(3).get().getTransferId());
         assertEquals(5, transactionService.getAllTransactions().size());
+
+        assertEquals(new BigDecimal("100.00"), transactionService.getTransactionById(1).get().getAmount());
+        assertEquals(TransactionType.TRANSFER_IN, transactionService.getTransactionById(4).get().getType());
     }
 
     @Test
@@ -145,7 +149,6 @@ public class TransferTest {
                 new BigDecimal("1000"), "salary", destinationAccount.getId());
 
         assertEquals(5, transactionService.getAllTransactions().size());
-        assertEquals(0, transactionService.getTransactionsByTransferId(3).size());
         assertTrue(transactionService.getTransactionsByTransferId(3).isEmpty());
     }
 
@@ -182,6 +185,7 @@ public class TransferTest {
                 recordTransfer(sourceAccount, thirdAccount, "100"));
 
         assertEquals(sourceBalanceBefore,  sourceAccount.getBalance());
+        assertEquals(new BigDecimal("500.00"), thirdAccount.getBalance());
         assertEquals(historyBefore, transactionService.getAllTransactions());
     }
 
