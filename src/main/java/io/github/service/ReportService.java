@@ -5,10 +5,8 @@ import io.github.enums.TransactionType;
 import io.github.model.Transaction;
 
 import java.math.BigDecimal;
-import java.security.InvalidParameterException;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.function.Predicate;
 
 public class ReportService {
 
@@ -18,52 +16,45 @@ public class ReportService {
         this.transactionService = transactionService;
     }
 
-    public BigDecimal getTotalIncome(Currency currency, LocalDate from, LocalDate to, int accountId) {
+    public BigDecimal getTotalIncome(Currency currency, LocalDate from, LocalDate to) {
 
-        validateCurrency(currency, from, to);
+        validateReportParameters(currency, from, to);
 
-        List<Transaction> transactions = transactionService.getTransactionOfAccount(accountId);
-
-        return transactions.stream()
-                .filter(filterCurrencyAndDates(currency, from, to, TransactionType.INCOME))
-                .map(Transaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return calculateBasedOnCriteria(currency, from, to, TransactionType.INCOME);
     }
 
-    public BigDecimal getTotalExpenses(Currency currency, LocalDate from, LocalDate to, int accountId) {
+    public BigDecimal getTotalExpenses(Currency currency, LocalDate from, LocalDate to) {
 
-        validateCurrency(currency, from, to);
+        validateReportParameters(currency, from, to);
 
-        List<Transaction> transactions = transactionService.getTransactionOfAccount(accountId);
-
-        return transactions.stream()
-                .filter(filterCurrencyAndDates(currency, from, to, TransactionType.EXPENSE))
-                .map(Transaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return calculateBasedOnCriteria(currency, from, to, TransactionType.EXPENSE);
 
     }
 
-    public BigDecimal getNetCashFlow(Currency currency, LocalDate from, LocalDate to, int accountId) {
-        return getTotalIncome(currency, from, to, accountId).subtract(getTotalExpenses(currency, from, to, accountId));
+    public BigDecimal getNetCashFlow(Currency currency, LocalDate from, LocalDate to) {
+        return getTotalIncome(currency, from, to).subtract(getTotalExpenses(currency, from, to));
     }
 
-    public void validateCurrency(Currency currency, LocalDate from, LocalDate to) {
+    private void validateReportParameters(Currency currency, LocalDate from, LocalDate to) {
         if(currency == null) {
-            throw new InvalidParameterException("Currency must not be null");
+            throw new IllegalArgumentException("Currency must not be null");
         }
         if(from == null || to == null) {
-            throw new InvalidParameterException("From/To Date must not be null");
+            throw new IllegalArgumentException("From/To Date must not be null");
         }
         if(from.isAfter(to)) {
-            throw new InvalidParameterException("From date must not be after To date");
+            throw new IllegalArgumentException("From date must not be after To date");
         }
     }
 
-    public Predicate<Transaction> filterCurrencyAndDates(Currency currency, LocalDate from, LocalDate to, TransactionType type) {
-        return transaction ->
-                currency.equals(transaction.getCurrency())
-                && !transaction.getDate().isBefore(from)  && !transaction.getDate().isAfter(to)
-                && transaction.getType() == type;
-    }
+    private BigDecimal calculateBasedOnCriteria(Currency currency, LocalDate from, LocalDate to, TransactionType type) {
 
+        List<Transaction> transactions = transactionService.getAllTransactions();
+
+        return transactions.stream().filter(transaction ->
+                        currency.equals(transaction.getCurrency())
+                        && !transaction.getDate().isBefore(from) && !transaction.getDate().isAfter(to)
+                        && transaction.getType() == type)
+                .map(Transaction::getAmount).reduce(new BigDecimal("0.00"), BigDecimal::add);
+    }
 }
