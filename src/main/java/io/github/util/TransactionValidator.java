@@ -10,6 +10,11 @@ public final class TransactionValidator {
 
     private TransactionValidator() {}
 
+    public static void validateBudgetCategory(TransactionCategory category) {
+        if(category.getType() != TransactionType.EXPENSE)
+            throw new IllegalArgumentException("Only expense categories are supported");
+    }
+
     public static void validateTransferType(
             TransactionCategory category,
             TransactionType type,
