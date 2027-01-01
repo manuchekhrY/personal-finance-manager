@@ -19,7 +19,7 @@ public class ReportService {
         this.transactionService = transactionService;
     }
 
-    private BigDecimal calculateBasedOnCriteria(Currency currency, LocalDate from, LocalDate to, TransactionType type) {
+    private BigDecimal calculateTotalByType(Currency currency, LocalDate from, LocalDate to, TransactionType type) {
 
         List<Transaction> transactions = transactionService.getAllTransactions();
 
@@ -50,14 +50,14 @@ public class ReportService {
 
         validateReportParameters(currency, from, to);
 
-        return calculateBasedOnCriteria(currency, from, to, TransactionType.INCOME);
+        return calculateTotalByType(currency, from, to, TransactionType.INCOME);
     }
 
     public BigDecimal getTotalExpenses(Currency currency, LocalDate from, LocalDate to) {
 
         validateReportParameters(currency, from, to);
 
-        return calculateBasedOnCriteria(currency, from, to, TransactionType.EXPENSE);
+        return calculateTotalByType(currency, from, to, TransactionType.EXPENSE);
 
     }
 
