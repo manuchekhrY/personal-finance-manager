@@ -3,9 +3,11 @@ package io.github.enums;
 public enum TransactionCategory {
 
     SALARY(TransactionType.INCOME),
+    OTHER_INCOME(TransactionType.INCOME),
     TRANSPORT(TransactionType.EXPENSE),
     GROCERIES(TransactionType.EXPENSE),
-    OTHER_INCOME(TransactionType.INCOME),
+    ENTERTAINMENT(TransactionType.EXPENSE),
+    SUBSCRIPTION(TransactionType.EXPENSE),
     OTHER_EXPENSE(TransactionType.EXPENSE),
 
     TRANSFER_IN(TransactionType.TRANSFER_IN),
