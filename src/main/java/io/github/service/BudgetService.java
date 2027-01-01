@@ -23,11 +23,9 @@ public class BudgetService {
     public Budget createBudget(TransactionCategory category,
             Currency currency, YearMonth yearMonth, BigDecimal limit) {
 
-        validateBudgetParameters(currency, yearMonth,  limit);
-
         boolean exists = budgets.stream().anyMatch(
-                budget -> budget.getCategory().equals(category)
-                          && budget.getCurrency().equals(currency)
+                budget -> budget.getCategory() == (category)
+                          && budget.getCurrency() == (currency)
                           && budget.getYearMonth().equals(yearMonth));
 
         if (exists) throw new IllegalArgumentException("Budget already exists");
@@ -43,10 +41,9 @@ public class BudgetService {
 
     public Optional<Budget> getBudgetById(int budgetId) {
 
-        for(Budget budget : budgets) {
-            if(budget.getId() == budgetId) return Optional.of(budget);
-        }
-        return Optional.empty();
+        return budgets.stream()
+                .filter(budget -> budget.getId() == budgetId)
+                .findFirst();
     }
 
     public List<Budget> getAllBudgets() {
@@ -55,40 +52,26 @@ public class BudgetService {
 
     public List<Budget> getBudgetsByMonth(YearMonth yearMonth) {
 
-        if(yearMonth == null) throw new IllegalArgumentException("yearMonth can't be null");
-
-        List<Budget> budgetList = new ArrayList<>();
-
-        for (Budget budget : budgets) {
-            if (budget.getYearMonth().equals(yearMonth)) {
-                budgetList.add(budget);
-            }
+        if (yearMonth == null) {
+            throw new IllegalArgumentException("YearMonth cannot be null");
         }
 
-        return budgetList;
+        return budgets.stream()
+                        .filter(budget -> budget.getYearMonth().equals(yearMonth)).toList();
     }
 
     public void updateBudgetLimit(int budgetId, BigDecimal newLimit) {
 
-        for (Budget budget : budgets) {
-            if (budget.getId() == budgetId) {
-                budget.updateLimit(newLimit);
-                return;
-            }
-        }
-        throw new IllegalArgumentException("Budget id " + budgetId + " not found");
+        Budget budget = getBudgetById(budgetId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Budget id " + budgetId + " not found"
+                ));
+
+        budget.updateLimit(newLimit);
     }
 
     public boolean deleteBudget(int budgetId) {
-
-        Budget budget = budgets.stream().filter(b -> b.getId() == budgetId).findFirst().orElseThrow();
-
-        return budgets.remove(budget);
+        return budgets.removeIf(budget -> budget.getId() == budgetId);
     }
 
-    private void validateBudgetParameters(Currency currency, YearMonth yearMonth, BigDecimal limit) {
-        if(yearMonth == null || limit == null || currency == null || limit.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Invalid parameters");
-        }
-    }
 }
