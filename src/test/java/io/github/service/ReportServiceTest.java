@@ -12,7 +12,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,9 +51,10 @@ class ReportServiceTest {
         );
     }
 
-    private void recordExpense(Account target, String amount, LocalDate date) {
+    private void recordExpense(Account target, String amount,
+                               LocalDate date, TransactionCategory category) {
         transactionService.expense(
-                TransactionCategory.OTHER_EXPENSE,
+                category,
                 date,
                 new BigDecimal(amount),
                 "Test expense",
@@ -69,8 +72,7 @@ class ReportServiceTest {
 
         recordIncome(account, "500.00", LocalDate.now().minusDays(1));
 
-        transactionService.expense(TransactionCategory.OTHER_EXPENSE, LocalDate.now(),//change expense
-                new BigDecimal("500.00"), "Test expense", account.getId());
+        recordExpense(account, "500.00", LocalDate.now(), TransactionCategory.TRANSPORT);
 
         total = reportService.getTotalIncome(account.getCurrency(), LocalDate.now(), LocalDate.now().plusDays(1));
 
@@ -79,14 +81,94 @@ class ReportServiceTest {
     }
 
     @Test
+    void testGetExpensesByCategory() {
+
+        Account thirdAccount = accountService.createAccount("User3", new BigDecimal("900.00"),
+                AccountType.CASH, Currency.EUR);
+
+        recordExpense(account, "160.00",  LocalDate.now(),  TransactionCategory.TRANSPORT);
+        recordExpense(account, "40.00",  LocalDate.now(),  TransactionCategory.TRANSPORT);
+        recordExpense(account, "150.00",  LocalDate.now(),  TransactionCategory.SUBSCRIPTION);
+
+        recordExpense(secondAccount, "90.00",  LocalDate.now(),  TransactionCategory.SUBSCRIPTION);
+        recordExpense(secondAccount, "400.00",  LocalDate.now(),  TransactionCategory.GROCERIES);
+
+        recordExpense(thirdAccount, "10.00",  LocalDate.now(),  TransactionCategory.GROCERIES);
+
+        Map<TransactionCategory, BigDecimal> map = reportService.getExpensesByCategory(account.getCurrency(), LocalDate.now(), LocalDate.now().plusDays(10));
+
+        assertEquals(3, map.size());
+        assertEquals(240, map.get(TransactionCategory.SUBSCRIPTION).intValue());
+    }
+
+    @Test
+    void getExpensesByCategoryOnBoundaries() {
+
+        recordExpense(account, "200.00",  LocalDate.of(2026,12,1),  TransactionCategory.TRANSPORT);
+        recordExpense(account, "350.00",  LocalDate.of(2026,12,16),  TransactionCategory.GROCERIES);
+
+        recordExpense(account, "330.00",  LocalDate.of(2026,12,17),  TransactionCategory.ENTERTAINMENT);
+
+        Map<TransactionCategory, BigDecimal> map = reportService.getExpensesByCategory(account.getCurrency(),
+                LocalDate.of(2026,12,1), LocalDate.of(2026,12,16));
+
+        assertEquals(200, map.get(TransactionCategory.TRANSPORT).intValue());
+        assertEquals(2, map.size());
+    }
+
+    @Test
+    void shouldReturnEmptyWhenEmptyHistoryAndNoMatch() {
+
+        Map<TransactionCategory, BigDecimal> map = reportService.getExpensesByCategory(Currency.EUR,
+                LocalDate.now(), LocalDate.now());
+
+        assertEquals(Collections.emptyMap(), map);
+
+        recordExpense(account, "550.00",  LocalDate.of(2026,12,17),  TransactionCategory.OTHER_EXPENSE);
+
+        map = reportService.getExpensesByCategory(Currency.EUR,
+                LocalDate.of(2026,12,1), LocalDate.of(2026,12,17));
+
+        assertEquals(Collections.emptyMap(), map);
+    }
+
+    @Test
+    void getExpensesByCategoryShouldIgnoreTransfersAndIncome() {
+
+        recordIncome(account, "250.00", LocalDate.now());
+
+        recordExpense(account, "500.00", LocalDate.now(), TransactionCategory.TRANSPORT);
+
+        transactionService.transfer(account.getId(), secondAccount.getId(),
+                new BigDecimal("100.00"), LocalDate.now(), "transfer");
+
+        Map<TransactionCategory, BigDecimal> map = reportService.getExpensesByCategory(account.getCurrency(),
+                LocalDate.now(), LocalDate.now());
+
+        assertEquals(1,  map.size());
+        assertEquals(500, map.get(TransactionCategory.TRANSPORT).intValue());
+        }
+
+   @Test
+   void invalidParameters() {
+
+        assertThrows(IllegalArgumentException.class, () ->
+                reportService.getExpensesByCategory(null, LocalDate.now(), LocalDate.now().plusDays(1)));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                reportService.getExpensesByCategory(account.getCurrency(), null, LocalDate.now().plusDays(1)));
+   }
+
+    @Test
     void shouldCalculateTotalExpenses() {
 
         BigDecimal total;
 
-        recordExpense(account, "200.00",  LocalDate.now());
-        recordExpense(account, "150.00",  LocalDate.now());
+        recordExpense(account, "160.00",  LocalDate.now(),  TransactionCategory.TRANSPORT);
+        recordExpense(account, "40.00",  LocalDate.now(),  TransactionCategory.TRANSPORT);
+        recordExpense(account, "150.00",  LocalDate.now(),  TransactionCategory.SUBSCRIPTION);
 
-        recordExpense(account, "50.00",  LocalDate.now().minusDays(1));
+        recordExpense(account, "50.00",  LocalDate.now().minusDays(1), TransactionCategory.ENTERTAINMENT);
 
         recordIncome(account, "500.00", LocalDate.now());
 
@@ -119,7 +201,7 @@ class ReportServiceTest {
 
         recordIncome(account, "600.00", LocalDate.now());
         recordIncome(secondAccount, "300.00", LocalDate.now());
-        recordExpense(secondAccount, "400.00", LocalDate.now());
+        recordExpense(secondAccount, "400.00", LocalDate.now(), TransactionCategory.OTHER_EXPENSE);
 
         transactionService.transfer(account.getId(), secondAccount.getId(),
                 new BigDecimal("100.00"), LocalDate.now(), "transfer");
@@ -138,7 +220,7 @@ class ReportServiceTest {
     }
 
     @Test
-    void shouldRejectCalculationBetweenDifferentCurrencies() {
+    void shouldExcludeTransactionsInOtherCurrencies() {
 
         BigDecimal total;
 
@@ -147,10 +229,10 @@ class ReportServiceTest {
 
         recordIncome(account, "1000.00", LocalDate.now());
         recordIncome(secondAccount, "500.00", LocalDate.now());
-        recordExpense(account, "300.00", LocalDate.now());
+        recordExpense(account, "300.00", LocalDate.now(),  TransactionCategory.SUBSCRIPTION);
 
         recordIncome(thirdAccount, "400.00", LocalDate.now());
-        recordExpense(thirdAccount, "500.00", LocalDate.now());
+        recordExpense(thirdAccount, "500.00", LocalDate.now(), TransactionCategory.GROCERIES);
 
         total = reportService.getTotalIncome(account.getCurrency(), LocalDate.now(), LocalDate.now().plusDays(1));
 
@@ -172,7 +254,7 @@ class ReportServiceTest {
         BigDecimal total;
 
         recordIncome(account, income, LocalDate.now());
-        recordExpense(account, expense, LocalDate.now());
+        recordExpense(account, expense, LocalDate.now(),  TransactionCategory.OTHER_EXPENSE);
 
         total = reportService.getNetCashFlow(account.getCurrency(), LocalDate.now(), LocalDate.now());
 
@@ -190,7 +272,7 @@ class ReportServiceTest {
     }
 
     @Test
-    void shouldReturnZeroForEmptyHistoryOrNoMatchingTransactions() {
+    void shouldReturnZeroWhenNoTransactionsMatch() {
 
         BigDecimal total;
 
@@ -200,6 +282,14 @@ class ReportServiceTest {
 
         assertEquals(new BigDecimal("0.00"), total);
     }
+
+    @Test
+    void shouldReturnZeroForEmptyHistory() {
+        BigDecimal total = reportService.getTotalExpenses(account.getCurrency(), LocalDate.now(), LocalDate.now().plusDays(1));
+
+        assertEquals(new BigDecimal("0.00"), total);
+    }
+
 
     @Test
     void shouldRejectNullReportParameters() {
